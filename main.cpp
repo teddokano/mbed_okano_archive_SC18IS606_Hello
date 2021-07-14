@@ -16,7 +16,11 @@ I2C         i2c( p28, p27 );
 InterruptIn int_line( p21 );
 SC18IS606   bridge( i2c );
 
-#define WAIT_INTERVAL_mS    2
+#define I2C_FREQUENCY       (400 * 1000)    // Hz
+#define SLAVE_SELECT_NUM    0
+#define DATA_LENGTH         256
+
+void    data_check( char *data, int length );
 
 volatile int    int_flag    = false;
 
@@ -28,26 +32,39 @@ void int_handler()
 int main()
 {
     printf( "SC18IS606 Hello\r\n" );
-    
+
     int_line.mode( PullUp );
     int_line.fall( &int_handler );
-    i2c.frequency( 400 * 1000 );
+    i2c.frequency( I2C_FREQUENCY );
 
-    char    s[ 256 ];
+    char    snd_data[ DATA_LENGTH ];
+    char    rcv_data[ DATA_LENGTH ];
 
-    for ( int i = 0; i < 256; i++ ) {
-        s[ i ]  = i;
+    for ( int i = 0; i < DATA_LENGTH; i++ ) {
+        snd_data[ i ]  = i;
     }
 
     while(1) {
-        bridge.transfer( s, NULL, sizeof( s ) );
+        bridge.transfer( SLAVE_SELECT_NUM, snd_data, sizeof( snd_data ) );
 
         while ( !int_flag )
             ;
-            
+
         bridge.clear_interrupt();
         int_flag    = false;
 
-        wait_ms( WAIT_INTERVAL_mS );
+        bridge.read_buffer( rcv_data, sizeof( rcv_data ) );
+        //  data_check( rcv_data, DATA_LENGTH );
     }
+}
+
+
+void data_check( char *data, int length )
+{
+    for ( int i = 0; i < length; i++ ) {
+        if ( !(i % 16) )
+            printf( "\r\n %02X :", i );
+        printf( " %02X", data[ i ] );
+    }
+
 }
