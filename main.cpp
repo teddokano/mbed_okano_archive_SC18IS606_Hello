@@ -29,6 +29,15 @@ void int_handler()
     int_flag    = true;
 }
 
+void wait_transfer_done( void )
+{
+    while ( !int_flag )
+        ;
+
+    bridge.clear_interrupt();
+    int_flag    = false;
+}
+
 int main()
 {
     printf( "SC18IS606 Hello\r\n" );
@@ -36,6 +45,7 @@ int main()
     int_line.mode( PullUp );
     int_line.fall( &int_handler );
     i2c.frequency( I2C_FREQUENCY );
+    bridge.install_wait_func( wait_transfer_done );
 
     char    snd_data[ DATA_LENGTH ];
     char    rcv_data[ DATA_LENGTH ];
@@ -46,13 +56,6 @@ int main()
 
     while(1) {
         bridge.transfer( SLAVE_SELECT_NUM, snd_data, sizeof( snd_data ) );
-
-        while ( !int_flag )
-            ;
-
-        bridge.clear_interrupt();
-        int_flag    = false;
-
         bridge.read_buffer( rcv_data, sizeof( rcv_data ) );
         //  data_check( rcv_data, DATA_LENGTH );
     }
